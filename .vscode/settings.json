@@ -1,0 +1,13 @@
+{
+  "python.autoComplete.extraPaths": [
+    "/home/kusum-agrawal/Documents/botics/ros2_ws/install/test_py_pkg/lib/python3.12/site-packages",
+    "/home/kusum-agrawal/Documents/botics/ros2_ws/install/my_py_pkg/lib/python3.12/site-packages",
+    "/opt/ros/jazzy/lib/python3.12/site-packages"
+  ],
+  "python.analysis.extraPaths": [
+    "/home/kusum-agrawal/Documents/botics/ros2_ws/install/test_py_pkg/lib/python3.12/site-packages",
+    "/home/kusum-agrawal/Documents/botics/ros2_ws/install/my_py_pkg/lib/python3.12/site-packages",
+    "/opt/ros/jazzy/lib/python3.12/site-packages"
+  ],
+  "ros.distro": "jazzy"
+}
