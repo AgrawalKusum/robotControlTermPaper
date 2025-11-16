@@ -1,0 +1,29 @@
+/**:
+  ros__parameters:
+    # -------------------------------------
+    # 1. KINEMATIC PARAMETERS (TurtleBot3 Burger Defaults)
+    # These are used to convert linear/angular velocity to wheel speeds
+    # -------------------------------------
+    wheel_radius: 0.033 # [meters]
+    wheel_separation: 0.160 # [meters]
+
+    # -------------------------------------
+    # 2. PHYSICAL CONSTRAINTS (Velocity and Stability Objective)
+    # Enforces |v(t)| <= vmax, |w(t)| <= wmax
+    # -------------------------------------
+    max_linear_velocity: 0.22 # [m/s] - v_max
+    max_angular_velocity: 2.84 # [rad/s] - w_max
+
+    # -------------------------------------
+    # 3. PID GAINS (Initial Values for Tuning)
+    # These gains regulate motor speed to achieve target velocity.
+    # We use the same gains for both left and right wheels initially.
+    # -------------------------------------
+    kp: 0.40 # Proportional Gain (Response)
+    ki: 0.005 # Integral Gain (Steady-state error elimination)
+    kd: 0.0005 # Derivative Gain (Damping oscillations)
+
+    # -------------------------------------
+    # 4. CONTROL LOOP PARAMETERS
+    # -------------------------------------
+    control_frequency: 50.0 # [Hz] - Recommended for stable low-level control

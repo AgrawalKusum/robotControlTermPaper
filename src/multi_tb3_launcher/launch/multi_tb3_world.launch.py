@@ -27,7 +27,7 @@ def generate_launch_description():
 
     # 2. Path to the individual robot spawner
     spawn_tb3_launch = os.path.join(pkg_dir, 'launch', 'spawn_tb3.launch.py')
-
+    velocity_control_launch = os.path.join(pkg_dir, 'launch', 'velocity_control.launch.py')
     # 3. List of robots with unique names and starting poses (x, y, yaw)
     robots = [
         # Robot 1: Center of Room (0, 0)
@@ -49,6 +49,14 @@ def generate_launch_description():
                     'x_pose': robot['x_pose'],
                     'y_pose': robot['y_pose'],
                     'yaw_pose': robot['yaw_pose'],
+                }.items()
+            )
+        )
+        spawn_robot_cmds.append(
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(velocity_control_launch),
+                launch_arguments={
+                    'namespace': robot['name'],
                 }.items()
             )
         )
