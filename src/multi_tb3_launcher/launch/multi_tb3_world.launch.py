@@ -15,11 +15,14 @@ def generate_launch_description():
     
     # 1. Launch the Gazebo Harmonic Simulator
     # We use the built-in launch file from 'ros_gz_sim'
+    world_path = os.path.join(pkg_dir, 'worlds', 'eight_rooms.world')
+
     gz_sim_launch = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
-            os.path.join(get_package_share_directory('ros_gz_sim'), 'launch', 'gz_sim.launch.py')
+            os.path.join(get_package_share_directory('ros_gz_sim'),
+                        'launch', 'gz_sim.launch.py')
         ),
-        launch_arguments={'gz_args': [' -r -s ', os.path.join(pkg_dir, 'worlds', 'eight_rooms.world')]}.items(),
+        launch_arguments={'gz_args': f"-r {world_path}"}.items(),
     )
 
     # 2. Path to the individual robot spawner
