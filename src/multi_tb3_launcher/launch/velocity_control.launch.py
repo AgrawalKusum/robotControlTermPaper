@@ -36,8 +36,10 @@ def generate_launch_description():
         parameters=[config_file_path],
         # Remapping topics for the specific robot instance (e.g., /tb3_0/cmd_vel)
         remappings=[
-            ('cmd_vel', [namespace, '/cmd_vel']),
+            #('cmd_vel', [namespace, '/cmd_vel']),
+            ('cmd_vel_PID_out', [namespace, '/cmd_vel']),
             ('odom', [namespace, '/odom']),
+            #('cmd_vel_PID', [namespace, '/cmd_vel_PID']),
             ('wheel_commands', [namespace, '/motor_commands'])
         ]
     )

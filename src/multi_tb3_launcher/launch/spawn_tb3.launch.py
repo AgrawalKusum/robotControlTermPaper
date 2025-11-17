@@ -77,7 +77,7 @@ def launch_setup(context, *args, **kwargs):
         output="screen",
         parameters=[{"use_sim_time": True}],
         arguments=[
-            ["/cmd_vel@geometry_msgs/msg/Twist@gz.msgs.Twist"],
+            ["/cmd_vel_PID@geometry_msgs/msg/Twist@gz.msgs.Twist"],
             ["/scan@sensor_msgs/msg/LaserScan@gz.msgs.LaserScan"],
             ["/odom@nav_msgs/msg/Odometry@gz.msgs.Odometry"],
             ["/tf@tf2_msgs/msg/TFMessage@gz.msgs.Transform"],

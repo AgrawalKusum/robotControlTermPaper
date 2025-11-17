@@ -45,32 +45,33 @@ class PIDController:
 
 class TurtleBot3VelocityController(Node):
     def __init__(self):
-        super().__init__('velocity_controller')
+        super().__init__('velocity_controller_node')
         self.get_logger().info('Initializing TurtleBot3 Velocity Controller...')
 
         # 1. PARAMETER DECLARATION (from YAML)
         self.declare_parameters(
             namespace='',
             parameters=[
-                ('wheel_radius', 0.0),
-                ('wheel_separation', 0.0),
-                ('max_linear_velocity', 0.0),
-                ('max_angular_velocity', 0.0),
-                ('kp', 0.0), ('ki', 0.0), ('kd', 0.0),
-                ('control_frequency', 0.0)
+                ('wheel_radius', 0.033),
+                ('wheel_separation', 0.287),
+                ('max_linear_velocity', 0.22),
+                ('max_angular_velocity', 2.84),
+                ('kp', 0.4), ('ki', 0.005), ('kd', 0.0005),
+                ('control_frequency', 50.0)
             ]
         )
         
         # Get parameters
-        self.r = self.get_parameter('wheel_radius').value
-        self.L = self.get_parameter('wheel_separation').value
-        self.v_max = self.get_parameter('max_linear_velocity').value
-        self.w_max = self.get_parameter('max_angular_velocity').value
-        kp = self.get_parameter('kp').value
-        ki = self.get_parameter('ki').value
-        kd = self.get_parameter('kd').value
-        freq = self.get_parameter('control_frequency').value
+        self.r = self.get_parameter('wheel_radius').get_parameter_value().double_value
+        self.L = self.get_parameter('wheel_separation').get_parameter_value().double_value
+        self.v_max = self.get_parameter('max_linear_velocity').get_parameter_value().double_value
+        self.w_max = self.get_parameter('max_angular_velocity').get_parameter_value().double_value
+        kp = self.get_parameter('kp').get_parameter_value().double_value
+        ki = self.get_parameter('ki').get_parameter_value().double_value
+        kd = self.get_parameter('kd').get_parameter_value().double_value
+        freq = self.get_parameter('control_frequency').get_parameter_value().double_value
 
+        self.get_logger().info(f"Loaded Control Frequency: {freq:.2f} Hz")
         # Initialize PID controllers for each wheel
         # NOTE: The "max_out" for PID is the maximum possible PWM/torque command. 
         # For simplicity, we assume a normalized max motor command of 100 for now.
@@ -85,18 +86,30 @@ class TurtleBot3VelocityController(Node):
 
         # 2. SUBSCRIBERS
         # Subscription to desired velocity commands
-        self.create_subscription(Twist, 'cmd_vel', self.cmd_vel_callback, 10)
+        absolute_cmd_vel_topic = self.get_namespace() + '/cmd_vel'
+        self.create_subscription(Twist, absolute_cmd_vel_topic, self.cmd_vel_callback, 10)
+
+        # Optional: Add a log to confirm the subscription topic
+        self.get_logger().info(f"Subscribing to: {absolute_cmd_vel_topic}")
+        
         # Subscription to odometry (provides actual velocity feedback)
-        self.create_subscription(Odometry, 'odom', self.odom_callback, 10) 
+        absolute_odom_topic = self.get_namespace() + '/odom'
+        self.create_subscription(Odometry, absolute_odom_topic, self.odom_callback, 10) # <-- FIXED
+        self.get_logger().info(f"Subscribing to ODOM: {absolute_odom_topic}") 
 
         # 3. PUBLISHER (Example: publishing the required wheel commands)
         # In a real TB3, this would talk to the OpenCR board. 
         # For simulation, we'll assume a dummy command structure or rely on the Gazebo ROS 2 control plugin. 
         # For this script, we'll just focus on calculating the PID output.
-        self.motor_pub = self.create_publisher(Twist, 'wheel_commands', 10) # Placeholder
+        target_robot_cmd_topic = 'cmd_vel_PID_out'
+        self.motor_pub = self.create_publisher(Twist, target_robot_cmd_topic, 10) 
+        self.get_logger().info(f"Publishing FINAL CMD to: {target_robot_cmd_topic}")
 
         # 4. CONTROL LOOP TIMER
-        self.timer = self.create_timer(1.0 / freq, self.control_loop)
+        if freq > 0.0:
+            self.timer = self.create_timer(1.0 / freq, self.control_loop)
+        else:
+            self.get_logger().error("Timer frequency is invalid. Control loop disabled.")
         
     def cmd_vel_callback(self, msg):
         """Receives the desired linear (x) and angular (z) velocity."""
@@ -105,7 +118,8 @@ class TurtleBot3VelocityController(Node):
         # Saturate incoming commands to prevent robot physics violation
         self.target_v = max(min(msg.linear.x, self.v_max), -self.v_max)
         self.target_w = max(min(msg.angular.z, self.w_max), -self.w_max)
-        
+        self.get_logger().info(f'RCV Cmd: V={self.target_v:.2f}, W={self.target_w:.2f}')
+
     def odom_callback(self, msg):
         """Receives the actual velocity feedback from encoders/IMU."""
         # This part requires proper conversion from odometry message 
@@ -123,10 +137,11 @@ class TurtleBot3VelocityController(Node):
         # This is a simplification for a high-level ROS node.
         self.actual_v_l = robot_v - (robot_w * self.L / 2.0)
         self.actual_v_r = robot_v + (robot_w * self.L / 2.0)
-        
+        self.get_logger().info(f'RCV Odom: V_actual={robot_v:.3f}, W_actual={robot_w:.3f}')
+
     def control_loop(self):
         """Main control loop that runs at the specified frequency."""
-        
+        self.get_logger().debug('CONTROL LOOP EXECUTING')
         # Convert robot velocities (m/s) to wheel angular velocities (rad/s)
         # DESIRED WHEEL SPEEDS (Kinematic Conversion)
         target_w_l = (self.target_v - (self.target_w * self.L / 2.0)) / self.r
@@ -148,14 +163,14 @@ class TurtleBot3VelocityController(Node):
         # This message (often a Twist, or a custom MotorCommand) is what 
         # drives the robot's actuators to achieve the desired motion.
         cmd_msg = Twist()
-        cmd_msg.linear.x = u_l # Re-purposing the Twist message for example output
+        cmd_msg.linear.x = self.target_v # Re-purposing the Twist message for example output
         cmd_msg.linear.y = 0.0
         cmd_msg.linear.z = 0.0
-        cmd_msg.angular.z = u_r # Re-purposing the Twist message for example output
+        cmd_msg.angular.z = self.target_w # Re-purposing the Twist message for example output
         self.motor_pub.publish(cmd_msg)
         
         # Optional: logging for tuning
-        # self.get_logger().info(f'L: Error={error_l:.3f}, Cmd={u_l:.3f} | R: Error={error_r:.3f}, Cmd={u_r:.3f}')
+        self.get_logger().info(f'L: Error={error_l:.3f}, Cmd={u_l:.3f} | R: Error={error_r:.3f}, Cmd={u_r:.3f}')
 
 
 def main(args=None):

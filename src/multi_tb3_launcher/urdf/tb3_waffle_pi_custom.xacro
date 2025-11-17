@@ -257,4 +257,17 @@
   </joint>
   <link name="${namespace}camera_rgb_optical_frame"/>
 
+  <gazebo>
+    <plugin name="differential_drive_controller" filename="libgazebo_ros_diff_drive.so">
+      <ros>
+        <command_topic>${namespace}/cmd_vel</command_topic> 
+        <odometry_topic>${namespace}/odom</odometry_topic>
+      </ros>
+      
+      <left_joint>${namespace}wheel_left_joint</left_joint>
+      <right_joint>${namespace}wheel_right_joint</right_joint>
+      <wheel_separation>0.287</wheel_separation>
+      <wheel_radius>0.033</wheel_radius>
+      </plugin>
+  </gazebo>
 </robot>
